@@ -38,11 +38,11 @@
                         <div id="addresses-list"></div>
                         <div id="new-address-form" style="display: none;">
                             <div class="form-group"><label class="form-label">Full Name</label><input type="text"
-                                    class="form-input" id="addr-name" required></div>
+                                    class="form-input" id="addr-name"></div>
                             <div class="form-group"><label class="form-label">Phone</label><input type="tel"
-                                    class="form-input" id="addr-phone" required></div>
+                                    class="form-input" id="addr-phone"></div>
                             <div class="form-group"><label class="form-label">Governorate</label>
-                                <select class="form-input" id="addr-gov" required>
+                                <select class="form-input" id="addr-gov">
                                     <option value="">Select</option>
                                     <option value="Cairo">Cairo</option>
                                     <option value="Alexandria">Alexandria</option>
@@ -51,9 +51,9 @@
                                 </select>
                             </div>
                             <div class="form-group"><label class="form-label">City</label><input type="text"
-                                    class="form-input" id="addr-city" required></div>
+                                    class="form-input" id="addr-city"></div>
                             <div class="form-group"><label class="form-label">Address</label><textarea
-                                    class="form-input" id="addr-line" rows="2" required></textarea></div>
+                                    class="form-input" id="addr-line" rows="2"></textarea></div>
                         </div>
                         <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAddressForm()"
                             id="add-address-btn">+ Add New Address</button>
@@ -126,6 +126,12 @@
         let cart = [], addresses = [], selectedAddressId = null;
         const PAYMOB_IFRAME_ID = '986999';
         const EDGE_FUNCTION_URL = 'https://qoqcprnrtmiswpertraw.supabase.co/functions/v1/paymob-payment';
+        const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFvcWNwcm5ydG1pc3dwZXJ0cmF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYwMzA2NTQsImV4cCI6MjA4MTYwNjY1NH0.JqpTiQZZWYeq9mJW9Dj708J0_0MuI3pJrnVqX3qrSBQ';
+        const EDGE_HEADERS = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${SUPABASE_ANON}`,
+            'apikey': SUPABASE_ANON
+        };
 
         document.addEventListener('DOMContentLoaded', async () => {
             try {
@@ -247,20 +253,23 @@
                 // Step 1: Get auth token
                 const authRes = await fetch(EDGE_FUNCTION_URL, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: EDGE_HEADERS,
                     body: JSON.stringify({ action: 'auth' })
                 });
                 const authData = await authRes.json();
-                console.log('Paymob Auth Response:', authData);
+                console.log('Paymob Auth Response:', JSON.stringify(authData, null, 2));
                 if (!authData.token) {
-                    throw new Error(authData.error || authData.details?.message || 'Failed to authenticate with Paymob');
+                    const errorMsg = authData.error || authData.details?.message || JSON.stringify(authData);
+                    console.error('Paymob Auth Error Details:', errorMsg);
+                    alert('Paymob Error: ' + errorMsg);
+                    throw new Error(errorMsg);
                 }
                 const token = authData.token;
 
                 // Step 2: Create order
                 const orderRes = await fetch(EDGE_FUNCTION_URL, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: EDGE_HEADERS,
                     body: JSON.stringify({
                         action: 'create_order',
                         token,
@@ -273,7 +282,7 @@
                 // Step 3: Get payment key
                 const paymentRes = await fetch(EDGE_FUNCTION_URL, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: EDGE_HEADERS,
                     body: JSON.stringify({
                         action: 'payment_key',
                         token,
@@ -306,7 +315,7 @@
 
                     const walletRes = await fetch(EDGE_FUNCTION_URL, {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: EDGE_HEADERS,
                         body: JSON.stringify({
                             action: 'wallet_pay',
                             paymentKey: payment_key,
